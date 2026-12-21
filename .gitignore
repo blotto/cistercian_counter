@@ -1,0 +1,13 @@
+# Generated frame images
+frames/
+composite_frames/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
