@@ -24,13 +24,13 @@ This Processing sketch generates composite glyphs for numbers using a custom run
   Off segments are drawn first (in the back) and on segments are drawn afterward (in the front).
 
 - **Central Vertical Line:**  
-  A 5-pixel-wide central vertical line spans the full vertical extent of the composite glyph.
+  An 8-pixel-wide central vertical line spans the full vertical extent of the composite glyph.
 
 - **Frame Export:**  
   The sketch runs at 10 fps and saves each frame as a PNG file in the `frames` folder.
 
-- **High Resolution Option:**  
-  Increase pixel density (e.g., using `pixelDensity(displayDensity())`) to smooth out diagonal segments if needed.
+- **High Resolution Support:**  
+  Uses `pixelDensity(displayDensity())` in `settings()` to adapt automatically to standard and HiDPI displays.
 
 ## Sample Images
 
@@ -44,19 +44,25 @@ This Processing sketch generates composite glyphs for numbers using a custom run
 1. **Requirements:**  
    - [Processing (Java mode)](https://processing.org/download/)
    - Python 3
+   - Pillow (`pip install -r requirements.txt`)
+   - [ffmpeg](https://ffmpeg.org/) available on your `PATH`
 
 2. **Installation:**  
    - Clone this repository to your local machine.
-   - Load the `.java` file in the Processing IDE.
+   - Install Python dependencies:
+     ```bash
+     pip install -r requirements.txt
+     ```
+   - Open `cistercian_counter/cistercian_counter.pde` in the Processing IDE.
 
 3. **Configuration:**  
-   - Modify the `minNumber` and `maxNumber` variables in the code to change the range (currently set to **0–9999**).
+   - Modify the `minNumber` and `maxNumber` variables in the sketch to change the range (currently set to **0–9999**).
    - Adjust segment dimensions, gap sizes, and opacity values as desired.
-   - Increase the pixel density by adding `pixelDensity(displayDensity());` in the `setup()` function if necessary.
+   - Pixel density is configured in `settings()` via `pixelDensity(displayDensity())`.
 
 4. **Running the Sketch:**  
    - Run the sketch in Processing.
-   - The sketch will render composite runic glyphs for each number, saving each frame as a PNG in the `frames` folder (e.g., `num_0000.png`, `num_0001.png`, etc.).
+   - The sketch will render composite runic glyphs for each number, saving each frame as a PNG in the `frames` folder at the repository root (e.g., `frames/num_0000.png`, `frames/num_0001.png`, etc.).
 
 5. **Customization:**  
    - Update the `runePatterns` array to modify which segments are "on" or "off" for each digit.
@@ -65,12 +71,12 @@ This Processing sketch generates composite glyphs for numbers using a custom run
   
 ## Video Creation Options
 
-In addition to generating individual composite glyph images from Processing, two options are provided via a Python script for creating a video from these images using ffmpeg.
+In addition to generating individual composite glyph images from Processing, two Python scripts are provided for creating a video from these images using `ffmpeg`: `create_video_base10k.py` and `create_video_clamped.py`.
 
 ### Option 1: Standard Base-10,000 Conversion
 
 - **Logic:**  
-  Each composite glyph is constructed by converting the frame number to a series of runic digits using standard base-10,000 arithmetic.  In the standard base‑10,000 conversion method, each composite glyph is formed by converting the frame number into a sequence of runic digits, where each digit ranges from 0 to 9999. The rightmost (least-significant) digit cycles normally through 0–9999. For example:
+  Each composite glyph is formed by converting the frame number into a sequence of runic digits using standard base-10,000 arithmetic, where each digit ranges from 0 to 9999. The rightmost (least-significant) digit cycles normally through 0–9999. For example:
 
 - **Frame 10,000:**  
   Represented as `[1, 0]` (i.e., 1 × 10,000 + 0).
@@ -117,8 +123,8 @@ In addition to generating individual composite glyph images from Processing, two
   3. 48,985 − 9,999 = 38,986  
   4. 38,986 − 9,999 = 28,987  
   5. 28,987 − 9,999 = 18,988  
-  6. 18,988 − 9,999 = 899  
-  Representation: `[899, 9999, 9999, 9999, 9999, 9999, 9999]`
+  6. 18,988 − 9,999 = 8,989  
+  Representation: `[8989, 9999, 9999, 9999, 9999, 9999, 9999]`
   
 - **Behavior:**  
   This method ensures that the rightmost runic symbol is always fixed at its maximum value (9999) once an overflow occurs. The layout remains constant, as unused (placeholder) positions are rendered with the runic zero.  
@@ -129,25 +135,32 @@ In addition to generating individual composite glyph images from Processing, two
 
 ### How to Create the Video
 
-A Python script is provided that takes three command-line arguments:  
+Both Python scripts take three command-line arguments:  
 - **fps:** Frame rate for the video (e.g., `30`)
 - **duration:** Duration of the video in seconds (e.g., `1.0`)
 - **filename:** Output video filename (e.g., `output.mp4`)
 
-The script performs the following:
+Each script performs the following:
 1. **Calculates the Total Number of Frames:**  
-   `total_frames = fps * duration`
+   `total_frames = round(fps * duration)`
 2. **Converts Each Frame Number:**  
-   - For the standard option, it uses normal base-10,000 conversion.
-   - For the saturated option, it clamps the least-significant digit at 9999 and carries overflow to a new digit on the left.
-3. **Generates Composite Images:**  
-   Composite images are created by concatenating the individual runic digit images (from the `frames` folder). Placeholder runic zeros are used for any digits that are not yet used, ensuring a constant composite layout.
-4. **Creates the Video Using ffmpeg:**  
-   The script calls ffmpeg via a subprocess to compile the composite images into a video.
+   - `create_video_base10k.py` uses standard base-10,000 conversion.
+   - `create_video_clamped.py` clamps the least-significant digits at 9999 and carries overflow to the left.
+3. **Streams Composite Frames Directly to ffmpeg:**  
+   Composite images are assembled by concatenating the individual runic digit images (from the `frames` folder) with placeholder runic zeros for unused positions, and piped directly as raw RGB frames into `ffmpeg` without writing intermediate PNGs to disk.
 
-**Example Command:**
+**Example Commands:**
 
-```python create_video.py 30 1.0 output.mp4```
+```bash
+python3 create_video_base10k.py 30 1.0 output_base10k.mp4
+python3 create_video_clamped.py 30 1.0 output_clamped.mp4
+```
+
+### Running Tests
+
+```bash
+python3 -m unittest discover -s tests
+```
 
 ## License
 
