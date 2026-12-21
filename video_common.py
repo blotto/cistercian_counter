@@ -1,12 +1,11 @@
-#!/usr/bin/env python3
 """Shared image compositing, ffmpeg streaming, and CLI helpers for video scripts."""
 
 import argparse
-from functools import lru_cache
 import os
 import shutil
 import subprocess
-from typing import Callable, Sequence
+from collections.abc import Callable, Sequence
+from functools import lru_cache
 
 from PIL import Image
 

@@ -140,9 +140,8 @@ class VideoCommonTests(unittest.TestCase):
             self.assertLessEqual(cache_info.currsize, video_common.IMAGE_CACHE_SIZE)
 
     def test_missing_digit_raises_file_not_found(self):
-        with tempfile.TemporaryDirectory() as tmpdir:
-            with self.assertRaises(FileNotFoundError):
-                video_common.load_digit_image(42, frames_folder=tmpdir)
+        with tempfile.TemporaryDirectory() as tmpdir, self.assertRaises(FileNotFoundError):
+            video_common.load_digit_image(42, frames_folder=tmpdir)
 
     def test_stream_video_validation(self):
         with self.assertRaises(ValueError):
@@ -152,9 +151,11 @@ class VideoCommonTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             create_video_base10k.create_video(1, 0.1, "out.mp4")
 
-        with mock.patch("video_common.shutil.which", return_value=None):
-            with self.assertRaises(RuntimeError):
-                create_video_base10k.create_video(30, 1.0, "out.mp4")
+        with (
+            mock.patch("video_common.shutil.which", return_value=None),
+            self.assertRaises(RuntimeError),
+        ):
+            create_video_base10k.create_video(30, 1.0, "out.mp4")
 
     def test_stream_video_pipes_exact_rgb_bytes(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -212,9 +213,9 @@ class VideoCommonTests(unittest.TestCase):
             with (
                 mock.patch("video_common.shutil.which", return_value="/usr/bin/ffmpeg"),
                 mock.patch("video_common.subprocess.Popen", return_value=fake_proc),
+                self.assertRaises(subprocess.CalledProcessError),
             ):
-                with self.assertRaises(subprocess.CalledProcessError):
-                    create_video_base10k.create_video(1, 1.0, "out.mp4", frames_folder=tmpdir)
+                create_video_base10k.create_video(1, 1.0, "out.mp4", frames_folder=tmpdir)
 
     def test_stream_video_mismatched_dimensions_raises(self):
         with tempfile.TemporaryDirectory() as tmpdir:
@@ -230,9 +231,9 @@ class VideoCommonTests(unittest.TestCase):
             with (
                 mock.patch("video_common.shutil.which", return_value="/usr/bin/ffmpeg"),
                 mock.patch("video_common.subprocess.Popen", return_value=fake_proc),
+                self.assertRaises(ValueError),
             ):
-                with self.assertRaises(ValueError):
-                    create_video_base10k.create_video(2, 1.0, "out.mp4", frames_folder=tmpdir)
+                create_video_base10k.create_video(2, 1.0, "out.mp4", frames_folder=tmpdir)
 
             self.assertTrue(fake_stdin.closed)
 

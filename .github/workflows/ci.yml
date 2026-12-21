@@ -90,7 +90,7 @@ jobs:
 
       - name: Compile cistercian_counter.pde
         run: |
-          PROCESSING_BIN="$(find "$HOME/.cache/processing-${PROCESSING_VERSION}" -maxdepth 4 -type f -name processing -perm /111 | head -n 1)"
+          PROCESSING_BIN="$(find "$HOME/.cache/processing-${PROCESSING_VERSION}" -maxdepth 4 -type f -iname processing -perm /111 | head -n 1)"
           if [ -z "$PROCESSING_BIN" ]; then
             echo "Could not locate Processing executable:"
             find "$HOME/.cache/processing-${PROCESSING_VERSION}" -maxdepth 4
