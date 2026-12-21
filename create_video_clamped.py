@@ -13,6 +13,18 @@ from video_common import (
 # Maximum value per runic digit before overflowing to the next digit on the left
 BASE = 9999
 
+__all__ = [
+    "BASE",
+    "FRAMES_FOLDER",
+    "create_composite_image",
+    "create_video",
+    "fixed_digit_count",
+    "get_composite_digits",
+    "load_digit_image",
+    "main",
+    "saturated_digits",
+]
+
 
 def saturated_digits(x: int) -> list[int]:
     """Convert a non-negative integer into saturated runic digits (0..9999).

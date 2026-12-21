@@ -13,6 +13,17 @@ from video_common import (
 # Base for each runic digit (each digit represents 0..9999)
 BASE = 10000
 
+__all__ = [
+    "BASE",
+    "FRAMES_FOLDER",
+    "create_composite_image",
+    "create_video",
+    "fixed_digit_count",
+    "get_composite_digits",
+    "load_digit_image",
+    "main",
+]
+
 
 def fixed_digit_count(total_frames: int) -> int:
     """Determine the fixed number of runic digits needed for the entire video.

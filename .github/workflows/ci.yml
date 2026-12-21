@@ -1,0 +1,106 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: Python Lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/ruff-action@v3
+        with:
+          args: check
+
+  python-tests:
+    name: Python ${{ matrix.python-version }} (unit + ffmpeg E2E)
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+          cache-dependency-path: requirements.txt
+
+      - name: Install Python dependencies
+        run: pip install -r requirements.txt
+
+      - name: Ensure ffmpeg and ffprobe are installed
+        run: |
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+
+      - name: Run unit and end-to-end tests
+        env:
+          REQUIRE_FFMPEG: "1"
+        run: python3 -m unittest discover -s tests -v
+
+  processing-build:
+    name: Processing Sketch Compile
+    runs-on: ubuntu-latest
+    env:
+      PROCESSING_TAG: processing-1436-4.5.8
+      PROCESSING_VERSION: 4.5.8
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install headless X11 runtime
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends xvfb
+
+      - name: Cache Processing ${{ env.PROCESSING_VERSION }}
+        id: cache-processing
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/processing-${{ env.PROCESSING_VERSION }}
+          key: processing-linux-x64-${{ env.PROCESSING_VERSION }}
+
+      - name: Download Processing ${{ env.PROCESSING_VERSION }}
+        if: steps.cache-processing.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$HOME/.cache/processing-${PROCESSING_VERSION}"
+          curl -fsSL \
+            "https://github.com/processing/processing4/releases/download/${PROCESSING_TAG}/processing-${PROCESSING_VERSION}-linux-x64-portable.zip" \
+            -o "$RUNNER_TEMP/processing.zip"
+          unzip -q "$RUNNER_TEMP/processing.zip" -d "$HOME/.cache/processing-${PROCESSING_VERSION}"
+          rm -f "$RUNNER_TEMP/processing.zip"
+
+      - name: Compile cistercian_counter.pde
+        run: |
+          PROCESSING_BIN="$(find "$HOME/.cache/processing-${PROCESSING_VERSION}" -maxdepth 4 -type f -name processing -perm /111 | head -n 1)"
+          if [ -z "$PROCESSING_BIN" ]; then
+            echo "Could not locate Processing executable:"
+            find "$HOME/.cache/processing-${PROCESSING_VERSION}" -maxdepth 4
+            exit 1
+          fi
+          echo "Using Processing binary: $PROCESSING_BIN"
+          BUILD_DIR="$RUNNER_TEMP/sketch-build"
+          xvfb-run --auto-servernum "$PROCESSING_BIN" cli \
+            --sketch="$GITHUB_WORKSPACE/cistercian_counter" \
+            --output="$BUILD_DIR" \
+            --force \
+            --build
+          test -n "$(find "$BUILD_DIR" -name '*.class' -print -quit)"
