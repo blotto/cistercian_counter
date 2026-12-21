@@ -176,4 +176,4 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 - Inspiration from digital clock displays and custom numeral systems.
 - The Processing community for their extensive documentation and support.
 - Use of ChatGPT o3-mini-high
-- Use of Google Antigravity (cleanup, refactoring, tests, and CI)
+- Use of Google Antigravity with Gemini Neon High (cleanup, refactoring, tests, and CI)
