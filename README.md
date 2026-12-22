@@ -173,6 +173,7 @@ This project is licensed under the MIT License. See the [LICENSE](LICENSE) file 
 ## Acknowledgments
 
 - Inspired from this [reddit post](https://www.reddit.com/r/coolguides/comments/wscf8f/cool_guide_to_cistercian_numerals/) and this [article](https://www.zmescience.com/feature-post/natural-sciences/mathematics/cirstercian-numbers-90432432/)
+- Reference source for the numeral system: [Wikipedia — Cistercian numerals](https://en.wikipedia.org/wiki/Cistercian_numerals)
 - Inspiration from digital clock displays and custom numeral systems.
 - The Processing community for their extensive documentation and support.
 - Use of ChatGPT o3-mini-high
